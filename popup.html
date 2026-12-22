@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>AI Screen Capture</title>
+<style>
+body{--ui-opacity:.82;width:360px;margin:0;padding:16px;background:rgba(17,17,17,var(--ui-opacity));color:#eee;font:13px/1.4 system-ui,sans-serif}
+h1{font-size:16px;margin:0 0 14px}
+label{display:block;margin:10px 0 5px;color:#aaa}
+input,select,textarea{box-sizing:border-box;width:100%;border:1px solid rgba(80,80,80,var(--ui-opacity));border-radius:8px;background:rgba(27,27,27,var(--ui-opacity));color:#eee;padding:8px;font:inherit}
+input[type="checkbox"]{width:auto;padding:0;accent-color:#9ecbff}
+textarea{min-height:82px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{width:100%;margin-top:10px;padding:9px;border:0;border-radius:8px;background:rgba(238,238,238,var(--ui-opacity));color:#111;font-weight:600;cursor:pointer}
+.secondary{background:rgba(36,36,36,var(--ui-opacity));color:#eee;border:1px solid rgba(80,80,80,var(--ui-opacity))}
+.small{font-size:11px;color:#888;margin-top:6px}
+.note{font-size:11px;color:#9b9b9b;margin-top:6px;line-height:1.35}
+.stats{margin-top:14px;padding:10px;border:1px solid rgba(70,70,70,var(--ui-opacity));border-radius:9px;background:rgba(23,23,23,var(--ui-opacity))}
+.stats div{display:flex;justify-content:space-between}
+.danger{background:rgba(42,24,24,var(--ui-opacity));color:#eee}
+.ok{margin-top:8px;color:#9ee6a7;font-size:11px}
+.section{margin-top:14px;padding-top:4px;border-top:1px solid #242424}
+.check-row{display:flex;align-items:center;gap:8px;margin-top:12px;color:#ddd;cursor:pointer}
+.check-row label{margin:0;color:#ddd;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>AI Screen Capture · Gemini</h1>
+
+<label>API Key 1 — required/default</label>
+<input id="apiKey" type="password" placeholder="Your primary Gemini API key" required>
+
+<label>API Key 2 — optional</label>
+<input id="apiKey2" type="password" placeholder="Used only after Key 1 reaches its limit">
+
+<label>API Key 3 — optional</label>
+<input id="apiKey3" type="password" placeholder="Used only after the previous key reaches its limit">
+<div class="note">Requests always begin with API Key 1. The extension switches only for Gemini quota or rate-limit responses.</div>
+
+<label>Model</label>
+<input id="model" placeholder="gemini-3.6-flash">
+
+<label>Mode</label>
+<select id="mode">
+  <option value="quick">Quick — cheapest / fastest</option>
+  <option value="normal">Normal — balanced</option>
+  <option value="detailed">Detailed — more reasoning</option>
+</select>
+
+<div class="section">
+<label>Gemini thinking</label>
+<select id="geminiThinking">
+  <option value="minimal">Minimal</option>
+  <option value="low">Low</option>
+  <option value="medium">Medium</option>
+  <option value="high">High</option>
+</select>
+
+<label>Gemini media resolution</label>
+<select id="geminiResolution">
+  <option value="low">Low — 280 image tokens</option>
+  <option value="medium">Medium — 560 image tokens</option>
+  <option value="high">High — 1120 image tokens</option>
+  <option value="unspecified">Default</option>
+</select>
+
+<div class="row">
+  <div>
+    <label>Max output tokens</label>
+    <input id="maxOutputTokens" type="number" min="32" max="8192" step="1">
+  </div>
+  <div>
+    <label>Temperature</label>
+    <input id="temperature" type="number" min="0" max="2" step="0.1">
+  </div>
+</div>
+<div class="note">For Gemini 3 models, 1.0 is the recommended temperature. Max output also includes thinking tokens.</div>
+</div>
+
+<div class="section">
+<label>Image optimization</label>
+<select id="imageOptimization">
+  <option value="smart">Smart</option>
+  <option value="png">PNG</option>
+  <option value="jpeg">JPEG</option>
+</select>
+
+<div class="row">
+  <div>
+    <label>Max dimension</label>
+    <input id="maxDimension" type="number" min="600" max="4000" step="100">
+  </div>
+  <div>
+    <label>JPEG quality</label>
+    <input id="jpegQuality" type="number" min="0.5" max="1" step="0.01">
+  </div>
+</div>
+</div>
+
+<label>Prompt</label>
+<textarea id="prompt"></textarea>
+
+<label>Retries</label>
+<input id="retryCount" type="number" min="0" max="5" step="1">
+
+<label for="uiOpacity">Extension UI transparency <span id="uiOpacityValue">82%</span></label>
+<input id="uiOpacity" type="range" min="15" max="100" step="1" value="82">
+<div class="note">Applies globally to this settings popup and the AI output panel. The selector is controlled separately: press T while selecting to make it fully visible or fully invisible.</div>
+
+<div class="check-row">
+  <input id="selectorInvisible" type="checkbox">
+  <label for="selectorInvisible">Start selector invisible</label>
+</div>
+<div class="note">When enabled, selection begins with no overlay or rectangle. The cursor remains a crosshair. You can also toggle it with T during selection.</div>
+
+<div class="small">C = select • Enter = send • Esc = cancel • T = selector visible/invisible • M/O/E = hide/show/close result</div>
+
+<button id="save">Save settings</button>
+<button id="start" class="secondary">Start selection</button>
+<div id="saved" class="ok"></div>
+
+<div class="stats">
+  <strong>Usage</strong>
+  <div><span>Requests</span><span id="requests">0</span></div>
+  <div><span>Input tokens</span><span id="inputTokens">0</span></div>
+  <div><span>Output tokens</span><span id="outputTokens">0</span></div>
+  <div><span>Thinking tokens</span><span id="thinkingTokens">0</span></div>
+  <div><span>Total tokens</span><span id="totalTokens">0</span></div>
+  <button id="resetStats" class="danger">Reset usage</button>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
